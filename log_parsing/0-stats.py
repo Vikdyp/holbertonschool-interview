@@ -2,7 +2,6 @@
 """Read access logs and report cumulative file sizes and response counts."""
 import re
 import sys
-from ipaddress import ip_address
 
 
 def print_stats(size, codes):
@@ -17,17 +16,18 @@ def print_stats(size, codes):
 def main():
     """Process standard input one line at a time."""
     pattern = re.compile(
-        r'(\S+) - \[[^\]]+\] "GET /projects/260 HTTP/1\.1" (\S+) ([0-9]+)')
+        r'(?:(?:[0-9]{1,3}\.){3}[0-9]{1,3}|[0-9a-fA-F]*:[0-9a-fA-F:]+)'
+        r'\s+-\s+\[[^\]]+\]\s+"GET\s+/projects/260\s+HTTP/1\.1"'
+        r'\s+(\S+)\s+([0-9]+)')
     codes = dict.fromkeys(('200', '301', '400', '401', '403', '404',
                            '405', '500'), 0)
     size = lines = 0
     try:
         for lines, line in enumerate(sys.stdin, 1):
-            match = pattern.fullmatch(line.rstrip('\r\n'))
+            match = pattern.fullmatch(line.strip())
             if match:
-                address, code, length = match.groups()
+                code, length = match.groups()
                 try:
-                    ip_address(address)
                     size += int(length)
                 except ValueError:
                     pass
